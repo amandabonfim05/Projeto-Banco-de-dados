@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { box-sizing: border-box; }
+  body {
+    @apply bg-ink text-paper font-body antialiased;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(200,241,53,0.04) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(74,158,255,0.04) 0%, transparent 60%);
+    min-height: 100vh;
+  }
+  ::selection { @apply bg-node text-ink; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { @apply bg-transparent; }
+  ::-webkit-scrollbar-thumb { @apply bg-mist rounded-full; }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-node text-ink font-display font-semibold text-sm px-5 py-2.5 rounded-lg
+           hover:bg-node-dark transition-all duration-150 active:scale-95 select-none;
+  }
+  .btn-ghost {
+    @apply text-paper/60 font-body text-sm px-4 py-2 rounded-lg
+           hover:bg-white/5 hover:text-paper transition-all duration-150 select-none;
+  }
+  .btn-danger {
+    @apply text-coral font-body text-sm px-4 py-2 rounded-lg
+           hover:bg-coral/10 transition-all duration-150 select-none;
+  }
+  .card {
+    @apply bg-ink-50 border border-white/5 rounded-xl;
+  }
+  .input {
+    @apply w-full bg-ink-50 border border-white/10 text-paper placeholder-mist
+           rounded-lg px-4 py-2.5 text-sm font-body focus:outline-none focus:border-node/50
+           transition-colors duration-150;
+  }
+  .label {
+    @apply block text-xs font-display font-medium text-mist-light uppercase tracking-wider mb-1.5;
+  }
+  .tag-chip {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono
+           bg-white/5 text-paper/60 border border-white/10;
+  }
+  .idea-type-badge {
+    @apply px-2 py-0.5 rounded text-xs font-mono uppercase tracking-wide;
+  }
+}
+
+.react-flow__background { background: transparent !important; }
+.react-flow__edge-path { stroke-width: 2; }
+.react-flow__handle { width: 10px !important; height: 10px !important; }
