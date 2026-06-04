@@ -13,21 +13,22 @@ import java.util.UUID;
 
 public interface IdeaRepository extends JpaRepository<Idea, UUID> {
 
-    @Query("""
-        SELECT DISTINCT i FROM Idea i
-        LEFT JOIN FETCH i.tags t
-        WHERE i.user.id = :userId
+    @Query(value = """
+        SELECT DISTINCT i.* FROM ideas i
+        LEFT JOIN idea_tags it ON i.id = it.idea_id
+        LEFT JOIN tags t ON it.tag_id = t.id
+        WHERE i.user_id = :userId
           AND (:search IS NULL OR
-               LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) OR
-               LOWER(i.content) LIKE LOWER(CONCAT('%', :search, '%')) OR
-               EXISTS (SELECT 1 FROM i.tags tt WHERE LOWER(tt.name) LIKE LOWER(CONCAT('%', :search, '%'))))
-          AND (:type IS NULL OR i.type = :type)
-          AND (:tagId IS NULL OR EXISTS (SELECT 1 FROM i.tags tg WHERE tg.id = :tagId))
-        """)
+               LOWER(i.title::text) LIKE LOWER(CONCAT('%', :search, '%')) OR
+               LOWER(i.content::text) LIKE LOWER(CONCAT('%', :search, '%')) OR
+               EXISTS (SELECT 1 FROM tags tt WHERE LOWER(tt.name::text) LIKE LOWER(CONCAT('%', :search, '%')) AND tt.id IN (SELECT tag_id FROM idea_tags WHERE idea_id = i.id)))
+          AND (:type IS NULL OR i.type = :type::text)
+          AND (:tagId IS NULL OR EXISTS (SELECT 1 FROM idea_tags WHERE idea_id = i.id AND tag_id = :tagId))
+        """, nativeQuery = true)
     Page<Idea> search(
         @Param("userId") UUID userId,
         @Param("search") String search,
-        @Param("type") IdeaType type,
+        @Param("type") String type,
         @Param("tagId") UUID tagId,
         Pageable pageable
     );
