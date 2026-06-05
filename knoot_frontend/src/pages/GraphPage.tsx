@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ReactFlow, {
   Background,
@@ -67,6 +67,7 @@ export default function GraphPage() {
   const [loading, setLoading] = useState(true)
   const [connModal, setConnModal] = useState(false)
   const [connLoading, setConnLoading] = useState(false)
+  const loadCounterRef = useRef(0)
 
   const load = useCallback(async () => {
     try {
@@ -74,18 +75,39 @@ export default function GraphPage() {
         ideasApi.list({ limit: 200 }),
         connectionsApi.list(),
       ])
-      const { nodes: n, edges: e } = buildGraph(ideasRes.data.ideas, connsRes.data)
+      
+      // Validação: filtrar conexões que realmente existem
+      const validConnections = connsRes.data.filter(conn => 
+        ideasRes.data.ideas.some(idea => idea.id === conn.source.id) &&
+        ideasRes.data.ideas.some(idea => idea.id === conn.target.id)
+      )
+      
+      const { nodes: n, edges: e } = buildGraph(ideasRes.data.ideas, validConnections)
       setNodes(n)
       setEdges(e)
-      setCounts({ ideas: ideasRes.data.ideas.length, connections: connsRes.data.length })
-    } catch {
+      setCounts({ ideas: ideasRes.data.ideas.length, connections: validConnections.length })
+    } catch (err) {
+      console.error('Erro ao carregar grafo:', err)
       toast.error('Erro ao carregar grafo.')
     } finally {
       setLoading(false)
     }
   }, [setNodes, setEdges])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { 
+    load() 
+  }, [load])
+
+  // Recarregar grafo quando voltar para a página
+  useEffect(() => {
+    const handleFocus = () => {
+      loadCounterRef.current += 1
+      load()
+    }
+
+    window.addEventListener('focus', handleFocus)
+    return () => window.removeEventListener('focus', handleFocus)
+  }, [load])
 
   const handleCreateConn = async (data: Parameters<typeof connectionsApi.create>[0]) => {
     setConnLoading(true)
@@ -93,9 +115,12 @@ export default function GraphPage() {
       await connectionsApi.create(data)
       toast.success('Conexão criada!')
       setConnModal(false)
-      load()
+      // Aguardar um pouco e recarregar
+      setTimeout(() => load(), 500)
     } catch (err) {
-      toast.error(getErrorMessage(err))
+      const errorMsg = getErrorMessage(err)
+      toast.error(errorMsg)
+      console.error('Erro ao criar conexão:', err)
     } finally {
       setConnLoading(false)
     }
@@ -168,3 +193,4 @@ export default function GraphPage() {
     </div>
   )
 }
+

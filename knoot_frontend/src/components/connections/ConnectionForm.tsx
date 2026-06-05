@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ideasApi } from '../../api/services'
 import type { ConnectionType, Idea } from '../../types'
 import { CONNECTION_TYPE_LABELS } from '../../utils'
+import toast from 'react-hot-toast'
 
 interface Props {
   currentIdeaId?: string
@@ -13,21 +14,58 @@ const CONN_TYPES: ConnectionType[] = ['depende_de', 'explica', 'exemplo_de', 'co
 
 export default function ConnectionForm({ currentIdeaId, onSubmit, loading }: Props) {
   const [ideas, setIdeas] = useState<Idea[]>([])
+  const [ideasLoading, setIdeasLoading] = useState(true)
   const [sourceId, setSourceId] = useState(currentIdeaId || '')
   const [targetId, setTargetId] = useState('')
   const [type, setType] = useState<ConnectionType>('depende_de')
   const [description, setDescription] = useState('')
 
   useEffect(() => {
-    ideasApi.list({ limit: 100 }).then(r => setIdeas(r.data.ideas)).catch(() => {})
+    const loadIdeas = async () => {
+      try {
+        setIdeasLoading(true)
+        const res = await ideasApi.list({ limit: 200 })
+        setIdeas(res.data.ideas)
+        if (res.data.ideas.length === 0) {
+          toast.error('Nenhuma ideia criada. Crie uma ideia primeiro!')
+        }
+      } catch (err) {
+        console.error('Erro ao carregar ideias:', err)
+        toast.error('Erro ao carregar ideias')
+      } finally {
+        setIdeasLoading(false)
+      }
+    }
+    loadIdeas()
   }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!sourceId || !targetId) {
+      toast.error('Selecione a ideia de origem e destino')
+      return
+    }
+    if (sourceId === targetId) {
+      toast.error('Selecione ideias diferentes')
+      return
+    }
     await onSubmit({ sourceIdeaId: sourceId, targetIdeaId: targetId, type, description: description || undefined })
   }
 
   const otherIdeas = ideas.filter(i => i.id !== sourceId)
+
+  if (ideasLoading) {
+    return <div className="p-4 text-center text-mist text-sm">Carregando ideias...</div>
+  }
+
+  if (ideas.length === 0) {
+    return (
+      <div className="p-4 text-center text-mist text-sm">
+        <p>Nenhuma ideia encontrada.</p>
+        <p className="text-xs mt-2">Crie pelo menos uma ideia antes de conectar.</p>
+      </div>
+    )
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -67,7 +105,7 @@ export default function ConnectionForm({ currentIdeaId, onSubmit, loading }: Pro
       </div>
 
       <div className="flex justify-end pt-1">
-        <button type="submit" disabled={loading} className="btn-primary">
+        <button type="submit" disabled={loading || !sourceId || !targetId} className="btn-primary">
           {loading ? 'Conectando...' : 'Criar conexão'}
         </button>
       </div>

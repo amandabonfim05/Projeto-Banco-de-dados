@@ -6,6 +6,7 @@ import com.knoot.entity.Tag;
 import com.knoot.entity.User;
 import com.knoot.enums.IdeaType;
 import com.knoot.exception.ResourceNotFoundException;
+import com.knoot.repository.ConnectionRepository;
 import com.knoot.repository.IdeaRepository;
 import com.knoot.repository.TagRepository;
 import org.springframework.data.domain.Page;
@@ -23,10 +24,12 @@ public class IdeaService {
 
     private final IdeaRepository ideaRepository;
     private final TagRepository tagRepository;
+    private final ConnectionRepository connectionRepository;
 
-    public IdeaService(IdeaRepository ideaRepository, TagRepository tagRepository) {
+    public IdeaService(IdeaRepository ideaRepository, TagRepository tagRepository, ConnectionRepository connectionRepository) {
         this.ideaRepository = ideaRepository;
         this.tagRepository = tagRepository;
+        this.connectionRepository = connectionRepository;
     }
 
     public IdeaDto.PagedResponse list(User user, String search, IdeaType type, UUID tagId, int page, int limit) {
@@ -65,7 +68,9 @@ public class IdeaService {
 
     @Transactional
     public void delete(User user, UUID id) {
-        ideaRepository.delete(findOrThrow(user, id));
+        Idea idea = findOrThrow(user, id);
+        connectionRepository.deleteBySourceIdeaIdOrTargetIdeaId(id, id);
+        ideaRepository.delete(idea);
     }
 
     private Idea findOrThrow(User user, UUID id) {
