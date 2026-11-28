@@ -1,0 +1,8 @@
+knoot_backend/target/
+node_modules/
+dist/
+.env
+.DS_Store
+*.log
+.idea/
+.vscode/
